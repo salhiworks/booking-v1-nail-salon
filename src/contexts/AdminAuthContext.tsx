@@ -74,29 +74,33 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       }
     })();
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-      if (!active) return;
-      setSession(newSession ?? null);
-      const u = newSession?.user ?? null;
-      setUser(u);
-
-      if (event === 'SIGNED_OUT') {
-        setIsAdmin(false);
-        checkedUserIdRef.current = null;
-        return;
-      }
-
-      if (u && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')) {
-        // Re-check admin only if we don't already have a confirmed state for this user
-        if (checkedUserIdRef.current !== u.id || isAdmin === null) {
-          checkedUserIdRef.current = u.id;
-          await checkAdmin(u);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // Supabase: never await another Supabase call inside this callback (it can
+      // deadlock the client, e.g. "Verifying access" forever). Run it right after.
+      setTimeout(async () => {
+        if (!active) return;
+        setSession(newSession ?? null);
+        const u = newSession?.user ?? null;
+        setUser(u);
+  
+        if (event === 'SIGNED_OUT') {
+          setIsAdmin(false);
+          checkedUserIdRef.current = null;
+          return;
         }
-      }
-
-      if (!u) {
-        setIsAdmin(false);
-      }
+  
+        if (u && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')) {
+          // Re-check admin only if we don't already have a confirmed state for this user
+          if (checkedUserIdRef.current !== u.id || isAdmin === null) {
+            checkedUserIdRef.current = u.id;
+            await checkAdmin(u);
+          }
+        }
+  
+        if (!u) {
+          setIsAdmin(false);
+        }
+      }, 0);
     });
 
     return () => {
