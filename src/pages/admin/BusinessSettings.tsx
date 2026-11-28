@@ -11,6 +11,7 @@ type FormState = {
   business_address: string;
   slot_interval_minutes: number;
   booking_notice_hours: number;
+  time_zone: string;
 };
 
 const blank: FormState = {
@@ -20,6 +21,7 @@ const blank: FormState = {
   business_address: '',
   slot_interval_minutes: 30,
   booking_notice_hours: 2,
+  time_zone: 'America/New_York',
 };
 
 export default function BusinessSettingsAdmin() {
@@ -47,6 +49,7 @@ export default function BusinessSettingsAdmin() {
           business_address: data.business_address || '',
           slot_interval_minutes: data.slot_interval_minutes ?? 30,
           booking_notice_hours: data.booking_notice_hours ?? 2,
+          time_zone: data.time_zone || 'America/New_York',
         });
       }
       setLoading(false);
@@ -60,7 +63,7 @@ export default function BusinessSettingsAdmin() {
       if (row) {
         const { data, error } = await supabase
           .from('business_settings')
-          .update(form)
+          .update({ ...form, time_zone: form.time_zone.trim() || 'America/New_York' })
           .eq('id', row.id)
           .select()
           .single();
@@ -69,7 +72,7 @@ export default function BusinessSettingsAdmin() {
       } else {
         const { data, error } = await supabase
           .from('business_settings')
-          .insert(form)
+          .insert({ ...form, time_zone: form.time_zone.trim() || 'America/New_York' })
           .select()
           .single();
         if (error) throw error;
@@ -189,6 +192,19 @@ export default function BusinessSettingsAdmin() {
                 />
                 <p className="mt-1.5 text-xs text-espresso-500">
                   Earliest time a client can book ahead of "now".
+                </p>
+              </div>
+              <div>
+                <label className="label">Time Zone</label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="America/New_York"
+                  value={form.time_zone}
+                  onChange={(e) => setForm({ ...form, time_zone: e.target.value })}
+                />
+                <p className="mt-1.5 text-xs text-espresso-500">
+                  IANA time zone, e.g. America/New_York
                 </p>
               </div>
             </div>

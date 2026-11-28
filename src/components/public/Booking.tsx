@@ -33,7 +33,7 @@ interface BookingProps {
   services: Service[];
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
-  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours'>;
+  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours' | 'time_zone'>;
   selectedService: Service | null;
   onSelectedServiceConsumed: () => void;
 }
@@ -67,8 +67,9 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [existingAppointments, setExistingAppointments] = useState<
-    { appointment_date: string; start_time: string; end_time: string; status: string }[]
+    { appointment_date: string; start_time: string; end_time: string }[]
   >([]);
+  const [busyVersion, setBusyVersion] = useState(0);
 
   // When an external CTA selects a service, jump to step 2
   useEffect(() => {
@@ -81,7 +82,8 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
     }
   }, [selectedService, onSelectedServiceConsumed]);
 
-  // Fetch existing appointments for the chosen day to compute availability
+  // Fetch the chosen day's busy times to compute availability. Visitors cannot read
+  // appointments; get_booked_slots returns pending and confirmed times without personal data.
   useEffect(() => {
     if (!date) {
       setExistingAppointments([]);
@@ -90,20 +92,26 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
     const dateStr = toDateString(date);
     let active = true;
     (async () => {
-      const { data, error } = await supabase
-        .from('appointments')
-        .select('appointment_date,start_time,end_time,status')
-        .eq('appointment_date', dateStr);
-      if (active && !error && data) {
-        setExistingAppointments(
-          data as { appointment_date: string; start_time: string; end_time: string; status: string }[]
-        );
+      const { data, error } = await supabase.rpc('get_booked_slots', { p_from: dateStr, p_to: dateStr });
+      if (!active) return;
+      if (error) {
+        // Continue with no busy times: the database is the final check on insert.
+        console.warn('Could not load booked times:', error.message);
+        setExistingAppointments([]);
+        return;
       }
+      setExistingAppointments(
+        ((data ?? []) as { appointment_date: string; start_time: string; end_time: string }[]).map((row) => ({
+          appointment_date: row.appointment_date,
+          start_time: row.start_time,
+          end_time: row.end_time,
+        }))
+      );
     })();
     return () => {
       active = false;
     };
-  }, [date]);
+  }, [date, busyVersion]);
 
   const slots = useMemo<TimeSlot[]>(() => {
     if (!service || !date) return [];
@@ -112,7 +120,7 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
       service,
       businessHours,
       blockedDates,
-      appointments: existingAppointments as any,
+      appointments: existingAppointments,
       settings,
     });
   }, [service, date, businessHours, blockedDates, existingAppointments, settings]);
@@ -152,7 +160,21 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
         status: 'pending',
         notes: form.notes.trim() || null,
       });
-      if (error) throw error;
+      if (error) {
+        if (error.code === '23P01') {
+          // Someone booked this time first: refresh busy times, back to time selection, keep the details.
+          setSubmitError(error.message || 'That time was just booked. Please choose another time.');
+          setSlot(null);
+          setBusyVersion((v) => v + 1);
+          setStep(2);
+        } else {
+          setSubmitError(
+            error.message ||
+              'We could not submit your appointment. Please try again or contact the studio.'
+          );
+        }
+        return;
+      }
       setStep(4);
     } catch (e: any) {
       setSubmitError(
@@ -213,6 +235,8 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
                 businessHours={businessHours}
                 blockedDates={blockedDates}
                 bookingNoticeHours={settings.booking_notice_hours}
+                timeZone={settings.time_zone}
+                notice={submitError}
               />
             )}
 
@@ -243,6 +267,7 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
                 type="button"
                 onClick={() => {
                   if (step === 1) return;
+                  setSubmitError(null);
                   setStep((s) => (Math.max(1, (s as number) - 1) as 1 | 2 | 3));
                 }}
                 disabled={step === 1}
@@ -255,7 +280,10 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
               {step < 3 && (
                 <button
                   type="button"
-                  onClick={() => setStep(((step as number) + 1) as 2 | 3)}
+                  onClick={() => {
+                    setSubmitError(null);
+                    setStep(((step as number) + 1) as 2 | 3);
+                  }}
                   disabled={(step === 1 && !canNextFromStep1) || (step === 2 && !canNextFromStep2)}
                   className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -380,6 +408,8 @@ function StepDateTime({
   businessHours,
   blockedDates,
   bookingNoticeHours,
+  timeZone,
+  notice,
 }: {
   service: Service;
   date: Date | null;
@@ -390,9 +420,16 @@ function StepDateTime({
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
   bookingNoticeHours: number;
+  timeZone?: string;
+  notice?: string | null;
 }) {
   return (
     <div className="animate-fade-up">
+      {notice && (
+        <div className="mb-6 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-500">
+          {notice}
+        </div>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="font-serif text-2xl text-espresso-900">Pick a date & time</h3>
@@ -414,6 +451,7 @@ function StepDateTime({
           businessHours={businessHours}
           blockedDates={blockedDates}
           bookingNoticeHours={bookingNoticeHours}
+          timeZone={timeZone}
         />
 
         <div className="rounded-2xl border border-mauve-200/50 bg-white/85 p-5 shadow-soft backdrop-blur">

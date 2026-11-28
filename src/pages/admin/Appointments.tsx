@@ -19,6 +19,7 @@ export default function Appointments() {
   const [search, setSearch] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [detail, setDetail] = useState<AppointmentWithService | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchAppointments = async () => {
     setLoading(true);
@@ -60,12 +61,15 @@ export default function Appointments() {
 
   const updateStatus = async (id: string, status: AppointmentStatus) => {
     setSavingId(id);
+    setActionError(null);
     const prev = appts;
     setAppts((p) => p.map((a) => (a.id === id ? { ...a, status } : a)));
     const { error } = await supabase.from('appointments').update({ status }).eq('id', id);
     setSavingId(null);
     if (error) {
+      // The status goes back to what it was; an overlap with another booking is refused by the database.
       setAppts(prev);
+      setActionError(error.code === '23P01' ? 'This time overlaps another booking.' : error.message || 'Could not update the status.');
     } else if (detail?.id === id) {
       setDetail({ ...detail, status });
     }
@@ -78,6 +82,12 @@ export default function Appointments() {
         title="Manage bookings"
         description="Confirm, complete, or cancel appointments. Filter by status or search by client."
       />
+
+      {actionError && (
+        <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-500">
+          {actionError}
+        </div>
+      )}
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <FilterPill

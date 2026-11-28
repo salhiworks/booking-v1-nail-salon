@@ -11,6 +11,7 @@ import {
 } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { BlockedDate, BusinessHour } from '../../types';
+import { businessNow, businessToday } from '../../utils/businessTime';
 
 interface CalendarProps {
   selected: Date | null;
@@ -18,6 +19,7 @@ interface CalendarProps {
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
   bookingNoticeHours: number;
+  timeZone?: string;
 }
 
 export default function Calendar({
@@ -26,8 +28,9 @@ export default function Calendar({
   businessHours,
   blockedDates,
   bookingNoticeHours,
+  timeZone,
 }: CalendarProps) {
-  const today = startOfDay(new Date());
+  const today = businessToday(timeZone);
   const [month, setMonth] = useState<Date>(startOfOfMonth(selected ?? today));
 
   const days = useMemo(() => buildMonthGrid(month), [month]);
@@ -43,10 +46,10 @@ export default function Calendar({
   );
 
   const minBookable = useMemo(() => {
-    const now = new Date();
+    const now = businessNow(timeZone);
     now.setHours(now.getHours() + (bookingNoticeHours || 0));
     return startOfDay(now);
-  }, [bookingNoticeHours]);
+  }, [bookingNoticeHours, timeZone]);
 
   const isUnavailable = (d: Date) => {
     if (!isSameMonth(d, month)) return true;

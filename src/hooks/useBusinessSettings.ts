@@ -48,6 +48,7 @@ export function useBusinessSettings() {
     business_address: settings?.business_address || DEFAULTS.business_address,
     slot_interval_minutes: settings?.slot_interval_minutes ?? 30,
     booking_notice_hours: settings?.booking_notice_hours ?? 2,
+    time_zone: settings?.time_zone,
   };
 
   return { settings, display, loading };

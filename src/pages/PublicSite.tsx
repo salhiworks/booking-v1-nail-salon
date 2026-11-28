@@ -74,6 +74,7 @@ export default function PublicSite() {
           settings={{
             slot_interval_minutes: display.slot_interval_minutes,
             booking_notice_hours: display.booking_notice_hours,
+            time_zone: display.time_zone,
           }}
           selectedService={externalSelectedService}
           onSelectedServiceConsumed={() => setExternalSelectedService(null)}

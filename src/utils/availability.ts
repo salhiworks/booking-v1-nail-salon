@@ -15,6 +15,7 @@ import type {
   Service,
   TimeSlot,
 } from '../types';
+import { businessNow } from './businessTime';
 
 /** Combine a JS Date (the day) with a "HH:mm:ss" time string into a real Date. */
 export function combineDateAndTime(date: Date, time: string): Date {
@@ -50,8 +51,8 @@ interface GenerateSlotsArgs {
   service: Service;
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
-  appointments: Pick<Appointment, 'appointment_date' | 'start_time' | 'end_time' | 'status'>[];
-  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours'>;
+  appointments: (Pick<Appointment, 'appointment_date' | 'start_time' | 'end_time'> & { status?: string })[];
+  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours' | 'time_zone'>;
   now?: Date;
 }
 
@@ -67,7 +68,7 @@ export function generateAvailableSlots({
   blockedDates,
   appointments,
   settings,
-  now = new Date(),
+  now = businessNow(settings.time_zone),
 }: GenerateSlotsArgs): TimeSlot[] {
   if (!service || !selectedDate || isNaN(selectedDate.getTime())) return [];
 
