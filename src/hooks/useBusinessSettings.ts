@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { BusinessSettings } from '../types';
 
@@ -15,9 +15,13 @@ const DEFAULTS: Pick<
 export function useBusinessSettings() {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(false);
     (async () => {
       try {
         const { data, error } = await supabase
@@ -27,11 +31,12 @@ export function useBusinessSettings() {
           .limit(1)
           .maybeSingle();
         if (active) {
-          if (error) {
-            // ignore — settings may not exist yet
-          }
+          // No row is fine (sample defaults); a failed request is reported, never guessed.
+          if (error) setError(true);
           setSettings(data ?? null);
         }
+      } catch {
+        if (active) setError(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -39,7 +44,9 @@ export function useBusinessSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [version]);
+
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   const display = {
     business_name: settings?.business_name || DEFAULTS.business_name,
@@ -48,8 +55,7 @@ export function useBusinessSettings() {
     business_address: settings?.business_address || DEFAULTS.business_address,
     slot_interval_minutes: settings?.slot_interval_minutes ?? 30,
     booking_notice_hours: settings?.booking_notice_hours ?? 2,
-    time_zone: settings?.time_zone,
   };
 
-  return { settings, display, loading };
+  return { settings, display, loading, error, reload };
 }

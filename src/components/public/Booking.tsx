@@ -33,10 +33,20 @@ interface BookingProps {
   services: Service[];
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
-  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours' | 'time_zone'>;
+  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours'>;
+  /** From resolveTimeZone: undefined while settings load, null when the setting is missing or invalid. */
+  timeZone: string | null | undefined;
+  /** True when the settings row has no time_zone column (older setup SQL). */
+  timeZoneMissing: boolean;
+  /** The services, hours, blocked dates or settings could not be loaded. */
+  loadError: boolean;
+  onRetryLoad: () => void;
   selectedService: Service | null;
   onSelectedServiceConsumed: () => void;
 }
+
+/** How loading the chosen day's busy times went. */
+type BusyStatus = 'loading' | 'ready' | 'missing' | 'error';
 
 type FormData = {
   full_name: string;
@@ -53,6 +63,10 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
     businessHours,
     blockedDates,
     settings,
+    timeZone,
+    timeZoneMissing,
+    loadError,
+    onRetryLoad,
     selectedService,
     onSelectedServiceConsumed,
   },
@@ -70,6 +84,7 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
     { appointment_date: string; start_time: string; end_time: string }[]
   >([]);
   const [busyVersion, setBusyVersion] = useState(0);
+  const [busyStatus, setBusyStatus] = useState<BusyStatus>('loading');
 
   // When an external CTA selects a service, jump to step 2
   useEffect(() => {
@@ -85,21 +100,20 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
   // Fetch the chosen day's busy times to compute availability. Visitors cannot read
   // appointments; get_booked_slots returns pending and confirmed times without personal data.
   useEffect(() => {
-    if (!date) {
-      setExistingAppointments([]);
-      return;
-    }
+    setExistingAppointments([]);
+    setBusyStatus('loading');
+    if (!date) return;
     const dateStr = toDateString(date);
     let active = true;
     (async () => {
       const { data, error } = await supabase.rpc('get_booked_slots', { p_from: dateStr, p_to: dateStr });
       if (!active) return;
       if (error) {
-        // Continue with no busy times: the database is the final check on insert.
-        console.warn('Could not load booked times:', error.message);
-        setExistingAppointments([]);
+        // Never treat a failed load as "every time is free".
+        setBusyStatus(error.code === 'PGRST202' || error.code === '42883' ? 'missing' : 'error');
         return;
       }
+      setBusyStatus('ready');
       setExistingAppointments(
         ((data ?? []) as { appointment_date: string; start_time: string; end_time: string }[]).map((row) => ({
           appointment_date: row.appointment_date,
@@ -107,14 +121,16 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
           end_time: row.end_time,
         }))
       );
-    })();
+    })().catch(() => {
+      if (active) setBusyStatus('error');
+    });
     return () => {
       active = false;
     };
   }, [date, busyVersion]);
 
   const slots = useMemo<TimeSlot[]>(() => {
-    if (!service || !date) return [];
+    if (!service || !date || !timeZone || busyStatus !== 'ready') return [];
     return generateAvailableSlots({
       selectedDate: date,
       service,
@@ -122,8 +138,9 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
       blockedDates,
       appointments: existingAppointments,
       settings,
+      timeZone,
     });
-  }, [service, date, businessHours, blockedDates, existingAppointments, settings]);
+  }, [service, date, businessHours, blockedDates, existingAppointments, settings, timeZone, busyStatus]);
 
   const canNextFromStep1 = !!service;
   const canNextFromStep2 = !!date && !!slot;
@@ -210,6 +227,10 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
         </div>
 
         <div className="mt-12 overflow-hidden rounded-3xl border border-mauve-200/40 bg-white/80 p-6 shadow-elegant backdrop-blur-md sm:p-10">
+          {loadError ? (
+            <LoadErrorNotice onRetry={onRetryLoad} />
+          ) : (
+          <>
           <BookingStepper step={step} />
 
           <div className="mt-10">
@@ -235,7 +256,10 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
                 businessHours={businessHours}
                 blockedDates={blockedDates}
                 bookingNoticeHours={settings.booking_notice_hours}
-                timeZone={settings.time_zone}
+                timeZone={timeZone}
+                timeZoneMissing={timeZoneMissing}
+                busyStatus={busyStatus}
+                onRetryBusy={() => setBusyVersion((v) => v + 1)}
                 notice={submitError}
               />
             )}
@@ -305,11 +329,37 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
               )}
             </div>
           )}
+          </>
+          )}
         </div>
       </div>
     </section>
   );
 });
+
+/* ---------- Setup and loading errors ---------- */
+function SetupNotice({ detail }: { detail: string }) {
+  return (
+    <div className="mt-6 rounded-xl border border-dashed border-rose-300 bg-rose-50 p-8 text-center">
+      <div className="text-sm font-medium text-espresso-900">Online booking isn't set up yet.</div>
+      <div className="mt-1 text-xs text-espresso-600">{detail}</div>
+    </div>
+  );
+}
+
+function LoadErrorNotice({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="mt-6 rounded-xl border border-dashed border-rose-300 bg-rose-50 p-8 text-center">
+      <div className="text-sm text-espresso-800">We couldn't load the available times. Please try again.</div>
+      <button type="button" onClick={onRetry} className="btn-secondary mt-4">
+        Try again
+      </button>
+    </div>
+  );
+}
+
+const SETUP_SQL_DETAIL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.';
+const SETUP_TIME_ZONE_DETAIL = 'Site owner: choose your business time zone in the dashboard Settings.';
 
 export default Booking;
 
@@ -409,6 +459,9 @@ function StepDateTime({
   blockedDates,
   bookingNoticeHours,
   timeZone,
+  timeZoneMissing,
+  busyStatus,
+  onRetryBusy,
   notice,
 }: {
   service: Service;
@@ -420,7 +473,10 @@ function StepDateTime({
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
   bookingNoticeHours: number;
-  timeZone?: string;
+  timeZone: string | null | undefined;
+  timeZoneMissing: boolean;
+  busyStatus: BusyStatus;
+  onRetryBusy: () => void;
   notice?: string | null;
 }) {
   return (
@@ -444,6 +500,17 @@ function StepDateTime({
         </div>
       </div>
 
+      {timeZone === null && (
+        <SetupNotice detail={timeZoneMissing ? SETUP_SQL_DETAIL : SETUP_TIME_ZONE_DETAIL} />
+      )}
+
+      {timeZone === undefined && (
+        <div className="mt-8 rounded-xl border border-dashed border-mauve-200 bg-blush-50/50 p-8 text-center text-sm text-espresso-600">
+          Loading available times…
+        </div>
+      )}
+
+      {timeZone && (
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <CalendarPicker
           selected={date}
@@ -466,13 +533,23 @@ function StepDateTime({
             </div>
           )}
 
-          {date && slots.length === 0 && (
+          {date && busyStatus === 'missing' && <SetupNotice detail={SETUP_SQL_DETAIL} />}
+
+          {date && busyStatus === 'error' && <LoadErrorNotice onRetry={onRetryBusy} />}
+
+          {date && busyStatus === 'loading' && (
+            <div className="mt-6 rounded-xl border border-dashed border-mauve-200 bg-blush-50/50 p-8 text-center text-sm text-espresso-600">
+              Loading available times…
+            </div>
+          )}
+
+          {date && busyStatus === 'ready' && slots.length === 0 && (
             <div className="mt-6 rounded-xl border border-dashed border-mauve-200 bg-blush-50/50 p-8 text-center text-sm text-espresso-600">
               No availability for this date. Please try another day.
             </div>
           )}
 
-          {date && slots.length > 0 && (
+          {date && busyStatus === 'ready' && slots.length > 0 && (
             <div className="mt-5 grid max-h-[360px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
               {slots.map((s) => {
                 const selected =
@@ -496,6 +573,7 @@ function StepDateTime({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

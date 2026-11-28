@@ -9,8 +9,13 @@ import BusinessHoursAdmin from './pages/admin/BusinessHours';
 import BlockedDatesAdmin from './pages/admin/BlockedDates';
 import BusinessSettingsAdmin from './pages/admin/BusinessSettings';
 import EnvBanner from './components/EnvBanner';
+import SetupScreen from './components/SetupScreen';
+import { isSupabaseConfigured } from './lib/supabase';
 
 export default function App() {
+  // A production build without Supabase settings shows only the setup screen.
+  if (import.meta.env.PROD && !isSupabaseConfigured) return <SetupScreen />;
+
   return (
     <>
     <EnvBanner />

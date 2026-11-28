@@ -52,7 +52,9 @@ interface GenerateSlotsArgs {
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
   appointments: (Pick<Appointment, 'appointment_date' | 'start_time' | 'end_time'> & { status?: string })[];
-  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours' | 'time_zone'>;
+  settings: Pick<BusinessSettings, 'slot_interval_minutes' | 'booking_notice_hours'>;
+  /** The business time zone (see resolveTimeZone). */
+  timeZone: string;
   now?: Date;
 }
 
@@ -68,7 +70,8 @@ export function generateAvailableSlots({
   blockedDates,
   appointments,
   settings,
-  now = businessNow(settings.time_zone),
+  timeZone,
+  now = businessNow(timeZone),
 }: GenerateSlotsArgs): TimeSlot[] {
   if (!service || !selectedDate || isNaN(selectedDate.getTime())) return [];
 

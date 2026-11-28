@@ -3,6 +3,7 @@ import { Save, Sparkles } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import PageHeader from '../../components/admin/PageHeader';
 import type { BusinessSettings } from '../../types';
+import { timeZoneOptions } from '../../utils/businessTime';
 
 type FormState = {
   business_name: string;
@@ -196,15 +197,19 @@ export default function BusinessSettingsAdmin() {
               </div>
               <div>
                 <label className="label">Time Zone</label>
-                <input
-                  type="text"
+                <select
                   className="input"
-                  placeholder="America/New_York"
                   value={form.time_zone}
                   onChange={(e) => setForm({ ...form, time_zone: e.target.value })}
-                />
+                >
+                  {timeZoneOptions(form.time_zone).map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone}
+                    </option>
+                  ))}
+                </select>
                 <p className="mt-1.5 text-xs text-espresso-500">
-                  IANA time zone, e.g. America/New_York
+                  Bookings, availability and booking notice use this time zone.
                 </p>
               </div>
             </div>

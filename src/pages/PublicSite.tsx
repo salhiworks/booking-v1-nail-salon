@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useBusinessSettings } from '../hooks/useBusinessSettings';
 import type { BlockedDate, BusinessHour, Service } from '../types';
+import { resolveTimeZone } from '../utils/businessTime';
 import Navbar from '../components/public/Navbar';
 import Hero from '../components/public/Hero';
 import Services from '../components/public/Services';
@@ -10,18 +11,27 @@ import Booking from '../components/public/Booking';
 import Footer from '../components/public/Footer';
 
 export default function PublicSite() {
-  const { display } = useBusinessSettings();
+  const {
+    settings,
+    display,
+    loading: settingsLoading,
+    error: settingsError,
+    reload: reloadSettings,
+  } = useBusinessSettings();
 
   const [services, setServices] = useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = useState(true);
   const [businessHours, setBusinessHours] = useState<BusinessHour[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const [externalSelectedService, setExternalSelectedService] = useState<Service | null>(null);
+  const [catalogError, setCatalogError] = useState(false);
+  const [catalogVersion, setCatalogVersion] = useState(0);
 
   const bookingRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
+    setCatalogError(false);
     (async () => {
       const [servicesRes, hoursRes, blockedRes] = await Promise.all([
         supabase
@@ -34,15 +44,27 @@ export default function PublicSite() {
       ]);
       if (!active) return;
 
+      // A failed load is shown as an error with Try again, never as an empty catalog.
+      setCatalogError(!!(servicesRes.error || hoursRes.error || blockedRes.error));
       if (servicesRes.data) setServices(servicesRes.data as Service[]);
       if (hoursRes.data) setBusinessHours(hoursRes.data as BusinessHour[]);
       if (blockedRes.data) setBlockedDates(blockedRes.data as BlockedDate[]);
       setServicesLoading(false);
-    })();
+    })().catch(() => {
+      if (active) {
+        setCatalogError(true);
+        setServicesLoading(false);
+      }
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [catalogVersion]);
+
+  const retryLoad = useCallback(() => {
+    setCatalogVersion((v) => v + 1);
+    reloadSettings();
+  }, [reloadSettings]);
 
   const scrollToBooking = useCallback(() => {
     bookingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -74,8 +96,11 @@ export default function PublicSite() {
           settings={{
             slot_interval_minutes: display.slot_interval_minutes,
             booking_notice_hours: display.booking_notice_hours,
-            time_zone: display.time_zone,
           }}
+          timeZone={settingsLoading ? undefined : resolveTimeZone(settings)}
+          timeZoneMissing={!!settings && settings.time_zone === undefined}
+          loadError={catalogError || settingsError}
+          onRetryLoad={retryLoad}
           selectedService={externalSelectedService}
           onSelectedServiceConsumed={() => setExternalSelectedService(null)}
         />

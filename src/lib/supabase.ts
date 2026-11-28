@@ -18,6 +18,9 @@ function isValidUrl(value: string): boolean {
 export const hasSupabaseConfig =
   isValidUrl(rawUrl) && !!rawKey && !/PASTE_YOUR|your-anon/i.test(rawKey);
 
+/** False when the URL or key is empty or still a placeholder from .env.example. */
+export const isSupabaseConfigured = hasSupabaseConfig;
+
 // Use harmless stub values if config is missing so the app can still render.
 const url = hasSupabaseConfig ? rawUrl : 'https://placeholder.supabase.co';
 const key = hasSupabaseConfig ? rawKey : 'placeholder-anon-key';

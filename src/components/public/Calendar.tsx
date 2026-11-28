@@ -19,7 +19,7 @@ interface CalendarProps {
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
   bookingNoticeHours: number;
-  timeZone?: string;
+  timeZone: string;
 }
 
 export default function Calendar({

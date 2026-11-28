@@ -11,11 +11,16 @@ import { supabase } from '../../lib/supabase';
 import PageHeader from '../../components/admin/PageHeader';
 import type { Appointment, AppointmentWithService, Service } from '../../types';
 import { formatPrice } from '../../utils/format';
+import { useBusinessSettings } from '../../hooks/useBusinessSettings';
+import { businessToday, resolveTimeZone } from '../../utils/businessTime';
 
 export default function Overview() {
   const [appointments, setAppointments] = useState<AppointmentWithService[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
+  const { settings: businessSettings } = useBusinessSettings();
+  // "Today" is the business's day; the device date only if the time zone setting is invalid.
+  const timeZone = resolveTimeZone(businessSettings);
 
   useEffect(() => {
     let active = true;
@@ -42,7 +47,7 @@ export default function Overview() {
   }, []);
 
   const stats = useMemo(() => {
-    const today = startOfDay(new Date());
+    const today = timeZone ? businessToday(timeZone) : startOfDay(new Date());
     const upcoming = appointments.filter(
       (a) =>
         a.status !== 'cancelled' &&
@@ -55,8 +60,8 @@ export default function Overview() {
 
     const upcomingNext = [...upcoming].slice(0, 6);
 
-    return { upcoming, pending, completed, active, upcomingNext };
-  }, [appointments, services]);
+    return { upcoming, pending, completed, active, upcomingNext, today };
+  }, [appointments, services, timeZone]);
 
   return (
     <>
@@ -129,7 +134,7 @@ export default function Overview() {
               <div className="mt-5 space-y-4 text-sm">
                 <Row
                   label="This week"
-                  value={`${countThisWeek(stats.upcoming)} appointments`}
+                  value={`${countThisWeek(stats.upcoming, stats.today)} appointments`}
                 />
                 <Row label="Pending requests" value={`${stats.pending.length}`} />
                 <Row label="Active services" value={`${stats.active.length}`} />
@@ -233,8 +238,7 @@ function StatusBadge({ status }: { status: Appointment['status'] }) {
   );
 }
 
-function countThisWeek(appts: AppointmentWithService[]) {
-  const now = new Date();
+function countThisWeek(appts: AppointmentWithService[], now: Date) {
   const day = now.getDay();
   const start = new Date(now);
   start.setDate(now.getDate() - day);
