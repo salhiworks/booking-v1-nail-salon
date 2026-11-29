@@ -4,7 +4,7 @@ interface BookingStepperProps {
   step: number; // 1..4 (4 = success)
 }
 
-const labels = ['Service', 'Date & Time', 'Your details', 'Confirmation'];
+const labels = ['Service', 'Date & Time', 'Your details', 'Requested'];
 
 export default function BookingStepper({ step }: BookingStepperProps) {
   return (

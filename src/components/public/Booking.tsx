@@ -707,7 +707,7 @@ function StepSuccess({
       </h3>
       <p className="mt-2 text-sm text-espresso-600">
         Thank you, {form.full_name.split(' ')[0] || 'friend'}. We've received your request and the
-        studio will reach out shortly to confirm. A reminder will be sent to{' '}
+        studio will reach out to confirm it at{' '}
         <span className="font-medium text-espresso-800">{form.email}</span>.
       </p>
 
@@ -748,7 +748,7 @@ function AppointmentSummary({ service, slot }: { service: Service; slot: TimeSlo
           <Row label="Price" value={formatPrice(service.price)} />
         </div>
         <div className="mt-5 rounded-xl bg-white/70 p-4 text-xs leading-relaxed text-espresso-600">
-          Need to change anything? Reply to your confirmation email or call the studio.
+          Need to change anything? Call or email the studio.
         </div>
       </div>
     </aside>
