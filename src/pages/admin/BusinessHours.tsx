@@ -71,6 +71,7 @@ export default function BusinessHoursAdmin() {
                   }`}
                   role="switch"
                   aria-checked={h.is_open}
+                  aria-label={`${DAY_NAMES[h.weekday]} open`}
                 >
                   <span
                     className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${

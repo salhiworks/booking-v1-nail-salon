@@ -40,6 +40,8 @@ interface BookingProps {
   timeZoneMissing: boolean;
   /** The services, hours, blocked dates or settings could not be loaded. */
   loadError: boolean;
+  /** The load failed because the tables do not exist yet (fresh database). */
+  setupMissing: boolean;
   onRetryLoad: () => void;
   selectedService: Service | null;
   onSelectedServiceConsumed: () => void;
@@ -66,6 +68,7 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
     timeZone,
     timeZoneMissing,
     loadError,
+    setupMissing,
     onRetryLoad,
     selectedService,
     onSelectedServiceConsumed,
@@ -228,7 +231,11 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
 
         <div className="mt-12 overflow-hidden rounded-3xl border border-mauve-200/40 bg-white/80 p-6 shadow-elegant backdrop-blur-md sm:p-10">
           {loadError ? (
-            <LoadErrorNotice onRetry={onRetryLoad} />
+            setupMissing ? (
+              <SetupNotice title={SETUP_FRESH_TITLE} detail={SETUP_SQL_DETAIL} />
+            ) : (
+              <LoadErrorNotice onRetry={onRetryLoad} />
+            )
           ) : (
           <>
           <BookingStepper step={step} />
@@ -323,7 +330,7 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
                   disabled={!canSubmit || submitting}
                   className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {submitting ? 'Submitting…' : 'Confirm appointment'}
+                  {submitting ? 'Submitting…' : 'Request appointment'}
                   {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
               )}
@@ -338,10 +345,10 @@ const Booking = forwardRef<HTMLDivElement, BookingProps>(function Booking(
 });
 
 /* ---------- Setup and loading errors ---------- */
-function SetupNotice({ detail }: { detail: string }) {
+function SetupNotice({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="mt-6 rounded-xl border border-dashed border-rose-300 bg-rose-50 p-8 text-center">
-      <div className="text-sm font-medium text-espresso-900">Online booking isn't set up yet.</div>
+      <div className="text-sm font-medium text-espresso-900">{title}</div>
       <div className="mt-1 text-xs text-espresso-600">{detail}</div>
     </div>
   );
@@ -358,7 +365,11 @@ function LoadErrorNotice({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+const SETUP_FRESH_TITLE = "Online booking isn't set up yet.";
+const SETUP_UPDATE_TITLE = 'Online booking needs a database update.';
 const SETUP_SQL_DETAIL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.';
+const SETUP_UPDATE_DETAIL =
+  'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.';
 const SETUP_TIME_ZONE_DETAIL = 'Site owner: choose your business time zone in the dashboard Settings.';
 
 export default Booking;
@@ -482,7 +493,7 @@ function StepDateTime({
   return (
     <div className="animate-fade-up">
       {notice && (
-        <div className="mb-6 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-500">
+        <div role="alert" className="mb-6 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-500">
           {notice}
         </div>
       )}
@@ -500,9 +511,12 @@ function StepDateTime({
         </div>
       </div>
 
-      {timeZone === null && (
-        <SetupNotice detail={timeZoneMissing ? SETUP_SQL_DETAIL : SETUP_TIME_ZONE_DETAIL} />
-      )}
+      {timeZone === null &&
+        (timeZoneMissing ? (
+          <SetupNotice title={SETUP_UPDATE_TITLE} detail={SETUP_UPDATE_DETAIL} />
+        ) : (
+          <SetupNotice title={SETUP_FRESH_TITLE} detail={SETUP_TIME_ZONE_DETAIL} />
+        ))}
 
       {timeZone === undefined && (
         <div className="mt-8 rounded-xl border border-dashed border-mauve-200 bg-blush-50/50 p-8 text-center text-sm text-espresso-600">
@@ -533,7 +547,9 @@ function StepDateTime({
             </div>
           )}
 
-          {date && busyStatus === 'missing' && <SetupNotice detail={SETUP_SQL_DETAIL} />}
+          {date && busyStatus === 'missing' && (
+            <SetupNotice title={SETUP_UPDATE_TITLE} detail={SETUP_UPDATE_DETAIL} />
+          )}
 
           {date && busyStatus === 'error' && <LoadErrorNotice onRetry={onRetryBusy} />}
 
@@ -602,10 +618,11 @@ function StepDetails({
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="label">Full name</label>
+            <label htmlFor="booking-full-name" className="label">Full name</label>
             <div className="relative">
               <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mauve-400" />
               <input
+                id="booking-full-name"
                 className="input pl-10"
                 value={form.full_name}
                 onChange={(e) => onChange({ ...form, full_name: e.target.value })}
@@ -615,10 +632,11 @@ function StepDetails({
             </div>
           </div>
           <div>
-            <label className="label">Email</label>
+            <label htmlFor="booking-email" className="label">Email</label>
             <div className="relative">
               <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mauve-400" />
               <input
+                id="booking-email"
                 type="email"
                 className="input pl-10"
                 value={form.email}
@@ -629,10 +647,11 @@ function StepDetails({
             </div>
           </div>
           <div>
-            <label className="label">Phone</label>
+            <label htmlFor="booking-phone" className="label">Phone</label>
             <div className="relative">
               <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mauve-400" />
               <input
+                id="booking-phone"
                 className="input pl-10"
                 value={form.phone}
                 onChange={(e) => onChange({ ...form, phone: e.target.value })}
@@ -642,8 +661,9 @@ function StepDetails({
             </div>
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Notes (optional)</label>
+            <label htmlFor="booking-notes" className="label">Notes (optional)</label>
             <textarea
+              id="booking-notes"
               rows={3}
               className="input"
               value={form.notes}
@@ -654,7 +674,7 @@ function StepDetails({
         </div>
 
         {submitError && (
-          <div className="mt-5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-500">
+          <div role="alert" className="mt-5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-500">
             {submitError}
           </div>
         )}
@@ -678,12 +698,12 @@ function StepSuccess({
   onAgain: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-2xl text-center animate-fade-up">
+    <div role="status" className="mx-auto max-w-2xl text-center animate-fade-up">
       <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-blush-100 via-rose-200 to-mauve-300 shadow-elegant">
         <Sparkles className="h-8 w-8 text-ivory-50" />
       </div>
       <h3 className="mt-6 font-serif text-3xl text-espresso-900">
-        Your appointment is reserved.
+        Appointment request received.
       </h3>
       <p className="mt-2 text-sm text-espresso-600">
         Thank you, {form.full_name.split(' ')[0] || 'friend'}. We've received your request and the

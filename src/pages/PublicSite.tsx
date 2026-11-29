@@ -16,6 +16,7 @@ export default function PublicSite() {
     display,
     loading: settingsLoading,
     error: settingsError,
+    tableMissing: settingsTableMissing,
     reload: reloadSettings,
   } = useBusinessSettings();
 
@@ -25,6 +26,7 @@ export default function PublicSite() {
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const [externalSelectedService, setExternalSelectedService] = useState<Service | null>(null);
   const [catalogError, setCatalogError] = useState(false);
+  const [catalogTableMissing, setCatalogTableMissing] = useState(false);
   const [catalogVersion, setCatalogVersion] = useState(0);
 
   const bookingRef = useRef<HTMLDivElement>(null);
@@ -32,6 +34,7 @@ export default function PublicSite() {
   useEffect(() => {
     let active = true;
     setCatalogError(false);
+    setCatalogTableMissing(false);
     (async () => {
       const [servicesRes, hoursRes, blockedRes] = await Promise.all([
         supabase
@@ -46,6 +49,12 @@ export default function PublicSite() {
 
       // A failed load is shown as an error with Try again, never as an empty catalog.
       setCatalogError(!!(servicesRes.error || hoursRes.error || blockedRes.error));
+      // Table not found: the setup SQL has not been run on this database yet.
+      setCatalogTableMissing(
+        [servicesRes.error, hoursRes.error, blockedRes.error].some(
+          (e) => e?.code === 'PGRST205' || e?.code === '42P01'
+        )
+      );
       if (servicesRes.data) setServices(servicesRes.data as Service[]);
       if (hoursRes.data) setBusinessHours(hoursRes.data as BusinessHour[]);
       if (blockedRes.data) setBlockedDates(blockedRes.data as BlockedDate[]);
@@ -100,6 +109,7 @@ export default function PublicSite() {
           timeZone={settingsLoading ? undefined : resolveTimeZone(settings)}
           timeZoneMissing={!!settings && settings.time_zone === undefined}
           loadError={catalogError || settingsError}
+          setupMissing={catalogTableMissing || settingsTableMissing}
           onRetryLoad={retryLoad}
           selectedService={externalSelectedService}
           onSelectedServiceConsumed={() => setExternalSelectedService(null)}

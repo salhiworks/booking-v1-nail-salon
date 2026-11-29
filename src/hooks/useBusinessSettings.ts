@@ -16,12 +16,15 @@ export function useBusinessSettings() {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  // True when the settings table does not exist yet (fresh database, setup SQL not run).
+  const [tableMissing, setTableMissing] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(false);
+    setTableMissing(false);
     (async () => {
       try {
         const { data, error } = await supabase
@@ -32,7 +35,10 @@ export function useBusinessSettings() {
           .maybeSingle();
         if (active) {
           // No row is fine (sample defaults); a failed request is reported, never guessed.
-          if (error) setError(true);
+          if (error) {
+            setError(true);
+            setTableMissing(error.code === 'PGRST205' || error.code === '42P01');
+          }
           setSettings(data ?? null);
         }
       } catch {
@@ -57,5 +63,5 @@ export function useBusinessSettings() {
     booking_notice_hours: settings?.booking_notice_hours ?? 2,
   };
 
-  return { settings, display, loading, error, reload };
+  return { settings, display, loading, error, tableMissing, reload };
 }

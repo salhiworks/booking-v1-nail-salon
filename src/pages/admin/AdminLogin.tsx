@@ -45,10 +45,11 @@ export default function AdminLogin() {
 
           <form onSubmit={onSubmit} className="mt-7 space-y-4">
             <div>
-              <label className="label">Email</label>
+              <label htmlFor="admin-email" className="label">Email</label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mauve-400" />
                 <input
+                  id="admin-email"
                   type="email"
                   className="input pl-10"
                   value={email}
@@ -60,10 +61,11 @@ export default function AdminLogin() {
               </div>
             </div>
             <div>
-              <label className="label">Password</label>
+              <label htmlFor="admin-password" className="label">Password</label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mauve-400" />
                 <input
+                  id="admin-password"
                   type="password"
                   className="input pl-10"
                   value={password}
