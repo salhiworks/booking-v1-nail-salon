@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import PageHeader from '../../components/admin/PageHeader';
@@ -7,6 +7,7 @@ import type { BusinessHour } from '../../types';
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export default function BusinessHoursAdmin() {
+  const uid = useId();
   const [hours, setHours] = useState<BusinessHour[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -90,8 +91,9 @@ export default function BusinessHoursAdmin() {
                 }`}
               >
                 <div>
-                  <label className="label">Opens at</label>
+                  <label htmlFor={`${uid}-${h.weekday}-open`} className="label">Opens at</label>
                   <input
+                    id={`${uid}-${h.weekday}-open`}
                     type="time"
                     className="input"
                     value={h.start_time?.slice(0, 5) || ''}
@@ -101,8 +103,9 @@ export default function BusinessHoursAdmin() {
                   />
                 </div>
                 <div>
-                  <label className="label">Closes at</label>
+                  <label htmlFor={`${uid}-${h.weekday}-close`} className="label">Closes at</label>
                   <input
+                    id={`${uid}-${h.weekday}-close`}
                     type="time"
                     className="input"
                     value={h.end_time?.slice(0, 5) || ''}

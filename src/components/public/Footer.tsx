@@ -8,6 +8,12 @@ interface FooterProps {
   businessAddress: string;
 }
 
+// Social profiles shown as footer icons. Add the studio's real profile URL to show one;
+// an entry with an empty url stays hidden.
+const SOCIAL_LINKS: { label: string; url: string; icon: typeof Instagram }[] = [
+  { label: 'Instagram', url: '', icon: Instagram },
+];
+
 export default function Footer({
   businessName,
   businessEmail,
@@ -31,13 +37,16 @@ export default function Footer({
             </p>
 
             <div className="mt-8 flex items-center gap-3">
-              <a
-                href="#"
-                aria-label="Instagram"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-ivory-50/10 text-ivory-50 ring-1 ring-ivory-50/20 transition hover:bg-ivory-50/20"
-              >
-                <Instagram className="h-4 w-4" />
-              </a>
+              {SOCIAL_LINKS.filter((s) => s.url).map(({ label, url, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={url}
+                  aria-label={label}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-ivory-50/10 text-ivory-50 ring-1 ring-ivory-50/20 transition hover:bg-ivory-50/20"
+                >
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
               <a
                 href={`mailto:${businessEmail}`}
                 aria-label="Email"

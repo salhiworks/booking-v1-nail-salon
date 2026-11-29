@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { CalendarX2, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -6,6 +6,7 @@ import PageHeader from '../../components/admin/PageHeader';
 import type { BlockedDate } from '../../types';
 
 export default function BlockedDatesAdmin() {
+  const uid = useId();
   const [items, setItems] = useState<BlockedDate[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -71,8 +72,9 @@ export default function BlockedDatesAdmin() {
         className="mb-8 grid gap-3 rounded-2xl border border-mauve-200/50 bg-white p-5 shadow-soft sm:grid-cols-12 sm:items-end"
       >
         <div className="sm:col-span-3">
-          <label className="label">Date</label>
+          <label htmlFor={`${uid}-date`} className="label">Date</label>
           <input
+            id={`${uid}-date`}
             type="date"
             className="input"
             value={date}
@@ -81,8 +83,9 @@ export default function BlockedDatesAdmin() {
           />
         </div>
         <div className="sm:col-span-7">
-          <label className="label">Reason (optional)</label>
+          <label htmlFor={`${uid}-reason`} className="label">Reason (optional)</label>
           <input
+            id={`${uid}-reason`}
             className="input"
             value={reason}
             onChange={(e) => setReason(e.target.value)}

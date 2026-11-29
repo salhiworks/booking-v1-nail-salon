@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Save, Sparkles } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import PageHeader from '../../components/admin/PageHeader';
@@ -36,6 +36,7 @@ const blank: FormState = {
 };
 
 export default function BusinessSettingsAdmin() {
+  const uid = useId();
   const [row, setRow] = useState<BusinessSettings | null>(null);
   const [form, setForm] = useState<FormState>(blank);
   const [loading, setLoading] = useState(true);
@@ -138,8 +139,9 @@ export default function BusinessSettingsAdmin() {
           <div className="lg:col-span-2 space-y-5 rounded-2xl border border-mauve-200/50 bg-white p-6 shadow-soft">
             <h3 className="font-serif text-xl text-espresso-900">Studio profile</h3>
             <div>
-              <label className="label">Studio name</label>
+              <label htmlFor={`${uid}-name`} className="label">Studio name</label>
               <input
+                id={`${uid}-name`}
                 className="input"
                 value={form.business_name}
                 onChange={(e) => setForm({ ...form, business_name: e.target.value })}
@@ -148,8 +150,9 @@ export default function BusinessSettingsAdmin() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label">Studio email</label>
+                <label htmlFor={`${uid}-email`} className="label">Studio email</label>
                 <input
+                  id={`${uid}-email`}
                   type="email"
                   className="input"
                   value={form.business_email}
@@ -158,8 +161,9 @@ export default function BusinessSettingsAdmin() {
                 />
               </div>
               <div>
-                <label className="label">Studio phone</label>
+                <label htmlFor={`${uid}-phone`} className="label">Studio phone</label>
                 <input
+                  id={`${uid}-phone`}
                   className="input"
                   value={form.business_phone}
                   onChange={(e) => setForm({ ...form, business_phone: e.target.value })}
@@ -168,8 +172,9 @@ export default function BusinessSettingsAdmin() {
               </div>
             </div>
             <div>
-              <label className="label">Studio address</label>
+              <label htmlFor={`${uid}-address`} className="label">Studio address</label>
               <textarea
+                id={`${uid}-address`}
                 rows={2}
                 className="input"
                 value={form.business_address}
@@ -181,8 +186,9 @@ export default function BusinessSettingsAdmin() {
             <h3 className="font-serif text-xl text-espresso-900 pt-2">Booking rules</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label">Slot interval (minutes)</label>
+                <label htmlFor={`${uid}-slot`} className="label">Slot interval (minutes)</label>
                 <input
+                  id={`${uid}-slot`}
                   type="number"
                   min={5}
                   step={5}
@@ -200,8 +206,9 @@ export default function BusinessSettingsAdmin() {
                 </p>
               </div>
               <div>
-                <label className="label">Booking notice (hours)</label>
+                <label htmlFor={`${uid}-notice`} className="label">Booking notice (hours)</label>
                 <input
+                  id={`${uid}-notice`}
                   type="number"
                   min={0}
                   step={1}
@@ -219,8 +226,9 @@ export default function BusinessSettingsAdmin() {
                 </p>
               </div>
               <div>
-                <label className="label">Time Zone</label>
+                <label htmlFor={`${uid}-tz`} className="label">Time Zone</label>
                 <select
+                  id={`${uid}-tz`}
                   className="input"
                   value={form.time_zone}
                   onChange={(e) => setForm({ ...form, time_zone: e.target.value })}
@@ -251,13 +259,13 @@ export default function BusinessSettingsAdmin() {
             </div>
 
             {error && (
-              <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-500">
+              <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-500">
                 {error}
               </div>
             )}
 
             {savedAt && (
-              <div className="rounded-xl border border-mauve-200 bg-blush-50/50 px-3 py-2 text-xs text-espresso-700">
+              <div role="status" className="rounded-xl border border-mauve-200 bg-blush-50/50 px-3 py-2 text-xs text-espresso-700">
                 Saved · {savedAt.toLocaleTimeString()}
               </div>
             )}

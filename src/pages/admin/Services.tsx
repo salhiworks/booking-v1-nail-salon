@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Eye, EyeOff, Pencil, Plus, Scissors, Sparkles, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import PageHeader from '../../components/admin/PageHeader';
@@ -198,6 +198,7 @@ function ServiceModal({
   onClose: () => void;
   onSaved: (s: Service) => void;
 }) {
+  const uid = useId();
   const [form, setForm] = useState<ServiceForm>(
     initial
       ? {
@@ -282,8 +283,9 @@ function ServiceModal({
 
         <div className="space-y-4 p-6">
           <div>
-            <label className="label">Service name</label>
+            <label htmlFor={`${uid}-name`} className="label">Service name</label>
             <input
+              id={`${uid}-name`}
               className="input"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -291,8 +293,9 @@ function ServiceModal({
             />
           </div>
           <div>
-            <label className="label">Description</label>
+            <label htmlFor={`${uid}-description`} className="label">Description</label>
             <textarea
+              id={`${uid}-description`}
               rows={3}
               className="input"
               value={form.description}
@@ -302,8 +305,9 @@ function ServiceModal({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label">Duration (minutes)</label>
+              <label htmlFor={`${uid}-duration`} className="label">Duration (minutes)</label>
               <input
+                id={`${uid}-duration`}
                 type="number"
                 min={5}
                 step={5}
@@ -315,8 +319,9 @@ function ServiceModal({
               />
             </div>
             <div>
-              <label className="label">Price (USD)</label>
+              <label htmlFor={`${uid}-price`} className="label">Price (USD)</label>
               <input
+                id={`${uid}-price`}
                 type="number"
                 min={0}
                 step={1}
