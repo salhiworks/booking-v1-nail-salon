@@ -1,4 +1,4 @@
-import { ArrowRight, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 
 interface HeroProps {
   onBookClick: () => void;
@@ -56,9 +56,9 @@ export default function Hero({ onBookClick }: HeroProps) {
                 ))}
               </div>
               <div className="flex items-center gap-1 text-sm text-espresso-700">
-                <Star className="h-4 w-4 fill-mauve-500 text-mauve-500" />
-                <span className="font-semibold">4.9</span>
-                <span className="text-espresso-500">· loved by 1,200+ clients</span>
+                <Sparkles className="h-4 w-4 text-mauve-500" />
+                <span className="font-semibold">Book online</span>
+                <span className="text-espresso-500">· pick a time that suits you</span>
               </div>
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function Hero({ onBookClick }: HeroProps) {
                 ))}
               </div>
               <div className="mt-2 text-sm text-espresso-700">
-                <span className="font-serif text-base font-semibold">200+</span> shades on hand
+                <span className="font-serif text-base font-semibold">Choose</span> your shade at the visit
               </div>
             </div>
           </div>
@@ -124,10 +124,10 @@ export default function Hero({ onBookClick }: HeroProps) {
       <div className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
         <div className="grid grid-cols-2 gap-4 rounded-2xl border border-mauve-200/40 bg-white/60 p-6 backdrop-blur-md sm:grid-cols-4">
           {[
-            { k: 'Sanitized tools', v: 'Hospital-grade' },
-            { k: 'Non-toxic polish', v: '10-free formulas' },
+            { k: 'Clean tools', v: 'Sanitized each visit' },
+            { k: 'Polish & gel', v: 'Many shades' },
             { k: 'By appointment', v: 'No long waits' },
-            { k: 'Skilled technicians', v: 'Trained artisans' },
+            { k: 'Nail art', v: 'On request' },
           ].map((item) => (
             <div key={item.k} className="text-center sm:text-left">
               <div className="text-[11px] uppercase tracking-[0.2em] text-mauve-500">{item.k}</div>

@@ -4,12 +4,12 @@ const values = [
   {
     icon: Leaf,
     title: 'Clean & considered',
-    body: 'Non-toxic 10-free polishes, sanitized tools, and single-use files for every guest.',
+    body: 'Sanitized tools and single-use files for every guest.',
   },
   {
     icon: ShieldCheck,
-    title: 'Trained artisans',
-    body: 'Our technicians train year-round in modern manicure, gel, and art techniques.',
+    title: 'Modern techniques',
+    body: 'Classic manicures, long-wear gel, and nail art — choose what suits you when you book.',
   },
   {
     icon: Heart,
@@ -89,7 +89,7 @@ export default function About() {
             Tucked into a quiet street, our studio brings together careful hands, clean tools, and a
             curated polish library — so every visit feels like a small ceremony for yourself.
             Whether you're after a glossy classic, a long-wear gel, or a painted detail nobody else
-            has — you're in expert hands.
+            has — you're in careful hands.
           </p>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
