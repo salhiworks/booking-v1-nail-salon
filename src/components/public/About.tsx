@@ -34,8 +34,8 @@ export default function About() {
           <div className="grid grid-cols-6 grid-rows-6 gap-3 sm:gap-4">
             <div className="col-span-4 row-span-4 overflow-hidden rounded-3xl shadow-elegant ring-1 ring-mauve-200/50">
               <img
-                src="https://images.unsplash.com/photo-1610992015734-2f4e0fb01fa6?auto=format&fit=crop&w=1200&q=80"
-                alt="A calm nail studio interior with elegant manicure stations"
+                src="https://images.unsplash.com/photo-1457972729786-0411a3b2b626?auto=format&fit=crop&w=1200&q=80"
+                alt="A nail technician applying polish to a client's nails"
                 className="h-full w-full object-cover"
                 loading="lazy"
               />
@@ -58,8 +58,8 @@ export default function About() {
             </div>
             <div className="col-span-4 row-span-2 overflow-hidden rounded-3xl shadow-soft ring-1 ring-mauve-200/50">
               <img
-                src="https://images.unsplash.com/photo-1583101362321-13c0c33c41a4?auto=format&fit=crop&w=1200&q=80"
-                alt="Elegant manicure tools and polish bottles arranged tastefully"
+                src="https://images.unsplash.com/photo-1779636198585-658170ee0283?auto=format&fit=crop&w=1200&q=80"
+                alt="Manicure and pedicure tools laid out on a towel"
                 className="h-full w-full object-cover"
                 loading="lazy"
               />

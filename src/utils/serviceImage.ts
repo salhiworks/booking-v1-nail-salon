@@ -11,7 +11,7 @@ export const SERVICE_IMAGE_FALLBACKS: { match: RegExp; url: string }[] = [
   },
   {
     match: /pedicure|pedi/i,
-    url: 'https://images.unsplash.com/photo-1610992015734-2f4e0fb01fa6?auto=format&fit=crop&w=1200&q=80',
+    url: 'https://images.unsplash.com/photo-1519419451778-14599a49ec41?auto=format&fit=crop&w=1200&q=80',
   },
   {
     match: /art|design/i,
@@ -23,11 +23,11 @@ export const SERVICE_IMAGE_FALLBACKS: { match: RegExp; url: string }[] = [
   },
   {
     match: /polish|color|paint/i,
-    url: 'https://images.unsplash.com/photo-1610992235683-e39abc5d4b32?auto=format&fit=crop&w=1200&q=80',
+    url: 'https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&w=1200&q=80',
   },
   {
     match: /spa|luxe|deluxe/i,
-    url: 'https://images.unsplash.com/photo-1583101362321-13c0c33c41a4?auto=format&fit=crop&w=1200&q=80',
+    url: 'https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?auto=format&fit=crop&w=1200&q=80',
   },
 ];
 
